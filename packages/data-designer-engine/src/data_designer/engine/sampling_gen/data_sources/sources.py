@@ -116,7 +116,7 @@ class SubcategorySampler(TypeConversionMixin, DataSource[SubcategorySamplerParam
             return dataframe
 
         dataframe.loc[index, column_name] = dataframe.loc[index, self.params.category].apply(
-            lambda cat_value: self.rng.choice(self.params.values[cat_value])
+            lambda cat_value: self.rng.choice(self.params.values[str(cat_value)])
         )
 
         return dataframe

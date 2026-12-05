@@ -117,9 +117,10 @@ class DataSchema(ConfigBase):
                     f"The parent of subcategory column '{sub.name}' must be a category "
                     f"source type, but '{cat.name}' is of type '{cat.sampler_type}'."
                 )
-            cat_vals = set(cat.params.values)
+            # Subcategory keys are strings, so compare them to the text form of numeric category values.
+            cat_vals = {str(value) for value in cat.params.values}
             for params in cat.conditional_params.values():
-                cat_vals.update(params.values)
+                cat_vals.update(str(value) for value in params.values)
             sub_vals = set(sub.params.values.keys())
             if cat_vals.symmetric_difference(sub_vals):
                 raise ValueError(

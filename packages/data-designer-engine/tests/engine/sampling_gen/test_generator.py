@@ -312,6 +312,22 @@ def test_dataset_with_constraints(stub_schema_builder):
     assert (dataset["col_1"] < dataset["col_2"]).all()
 
 
+@pytest.mark.parametrize("category_values", [[1, 2, 3], [0.5, 1.5], [1, "two"]])
+def test_subcategory_generation_with_non_string_parent_values(stub_schema_builder, category_values):
+    subcategory_values = {str(value): [f"topic {value}"] for value in category_values}
+    stub_schema_builder.add_column(name="grade", sampler_type="category", params={"values": category_values})
+    stub_schema_builder.add_column(
+        name="topic",
+        sampler_type="subcategory",
+        params={"category": "grade", "values": subcategory_values},
+    )
+
+    generator = DatasetGenerator(sampler_columns=stub_schema_builder.to_sampler_columns())
+    df = generator.generate(NUM_SAMPLES)
+
+    assert (df["topic"] == df["grade"].map(lambda value: f"topic {value}")).all()
+
+
 def test_subcategory_generation(stub_schema_builder):
     subcategory_values = {
         "electronics": ["laptop", "smartphone", "tablet"],

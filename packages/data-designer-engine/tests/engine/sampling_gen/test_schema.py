@@ -235,6 +235,41 @@ def test_subcategory_missing_category_value(sub_values, stub_schema_builder):
         stub_schema_builder.build()
 
 
+def test_subcategory_numeric_parent_values_match_string_keys(stub_schema_builder):
+    stub_schema_builder.add_column(name="level", sampler_type=SamplerType.UNIFORM, params={"low": 0, "high": 1})
+    stub_schema_builder.add_column(
+        name="grade",
+        sampler_type=SamplerType.CATEGORY,
+        params={"values": [1, 2]},
+        conditional_params={"level > 0.5": {"values": [1, 2.5]}},
+    )
+
+    stub_schema_builder.add_column(
+        name="topic",
+        sampler_type=SamplerType.SUBCATEGORY,
+        params={"category": "grade", "values": {"1": ["counting"], "2": ["addition"], "2.5": ["fractions"]}},
+    )
+
+    stub_schema_builder.build()
+
+
+def test_subcategory_numeric_parent_missing_value(stub_schema_builder):
+    stub_schema_builder.add_column(
+        name="grade",
+        sampler_type=SamplerType.CATEGORY,
+        params={"values": [1, 2]},
+    )
+
+    stub_schema_builder.add_column(
+        name="topic",
+        sampler_type=SamplerType.SUBCATEGORY,
+        params={"category": "grade", "values": {"1": ["counting"]}},
+    )
+
+    with pytest.raises(ValidationError, match="Subcategory column 'topic' must have values"):
+        stub_schema_builder.build()
+
+
 def test_subcategory_empty_values(stub_schema_builder):
     stub_schema_builder.add_column(
         name="department",
