@@ -3,6 +3,8 @@
 
 from __future__ import annotations
 
+from collections import Counter
+
 import pytest
 
 import data_designer.lazy_heavy_imports as lazy
@@ -153,6 +155,25 @@ def test_sample_scores_and_reasoning_edge_cases():
     result1 = sample_scores_and_reasoning(scores, reasoning, num_samples=3, random_seed=42)
     result2 = sample_scores_and_reasoning(scores, reasoning, num_samples=3, random_seed=42)
     assert [sample.score for sample in result1] == [sample.score for sample in result2]
+
+
+@pytest.mark.parametrize(
+    ("scores", "num_samples", "expected_counts"),
+    [
+        ([5] * 90 + [1] * 10, 20, {5: 18, 1: 2}),
+        ([5] * 60 + [3] * 30 + [1] * 10, 10, {5: 6, 3: 3, 1: 1}),
+        (["pass"] * 7 + ["fail"] * 3, 5, {"pass": 4, "fail": 1}),
+    ],
+)
+def test_sample_scores_and_reasoning_keeps_category_proportions(
+    scores: list[int | str], num_samples: int, expected_counts: dict[int | str, int]
+) -> None:
+    reasoning = [f"reason {i}" for i in range(len(scores))]
+    for seed in (None, 0, 42):
+        result = sample_scores_and_reasoning(scores, reasoning, num_samples=num_samples, random_seed=seed)
+        assert len(result) == num_samples
+        assert Counter(sample.score for sample in result) == expected_counts
+        assert len({sample.reasoning for sample in result}) == num_samples
 
 
 def test_sample_scores_and_reasoning_error_cases():

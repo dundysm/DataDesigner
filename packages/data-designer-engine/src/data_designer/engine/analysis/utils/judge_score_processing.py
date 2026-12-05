@@ -114,10 +114,24 @@ def sample_scores_and_reasoning(
             ignore_index=True,
         )
     else:
-        # Sample proportionally to maintain original category ratios
-        # Create weights based on the original frequency of each score
-        weights = df_samples["score"].map(score_category_counts)
-        samples = df_samples.sample(n=num_samples, weights=weights, random_state=random_seed)
+        # Allocate the sample across score categories in proportion to their frequency. Weighting each row by its
+        # category count would square the category ratios and crowd out the less common scores.
+        rng = lazy.np.random.RandomState(random_seed)
+        quotas = score_category_counts * num_samples / len(df_samples)
+        allocation = quotas.astype(int)
+        remainder = num_samples - int(allocation.sum())
+        if remainder > 0:
+            # Largest-remainder rounding; the stable sort keeps the more frequent category first on ties.
+            order = (quotas - allocation).sort_values(ascending=False, kind="stable").index[:remainder]
+            allocation[order] += 1
+        samples = lazy.pd.concat(
+            [
+                df_samples[df_samples["score"] == cat].sample(n=int(n), random_state=rng)
+                for cat, n in allocation.items()
+                if n > 0
+            ],
+            ignore_index=True,
+        )
 
     return [
         JudgeScoreSample(score=row["score"], reasoning=row["reasoning"]) for row in samples.to_dict(orient="records")
