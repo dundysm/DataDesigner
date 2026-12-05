@@ -470,3 +470,45 @@ def test_code_response_failures(bad_response):
 
     with pytest.raises(ParserException):
         recipe.parse(bad_response)
+
+
+@pytest.mark.parametrize(
+    ("syntax", "fence_lang", "code"),
+    [
+        ("python", "Python", "print(1)"),
+        ("python", "py", "print(1)"),
+        ("bash", "sh", "echo hi"),
+        ("bash", "shell", "echo hi"),
+        ("javascript", "js", "console.log(1);"),
+        ("typescript", "ts", "let x = 1;"),
+        ("cpp", "c++", "int x = 1;"),
+        ("csharp", "cs", "int x = 1;"),
+        ("csharp", "c#", "int x = 1;"),
+        ("go", "golang", "package main"),
+        ("rust", "rs", "fn main() {}"),
+        ("sql", "SQL", "SELECT 1;"),
+        ("sql", "postgresql", "SELECT 1;"),
+        ("sql", "mysql", "SELECT 1;"),
+    ],
+)
+def test_code_response_accepts_fence_language_aliases(syntax: str, fence_lang: str, code: str) -> None:
+    recipe = CodeResponseRecipe(syntax=syntax)
+
+    assert recipe.parse(f"```{fence_lang}\n{code}\n```\n") == code
+
+
+@pytest.mark.parametrize(
+    ("syntax", "fence_lang"),
+    [
+        ("python", "js"),
+        ("bash", "python"),
+        ("sql", "py"),
+        ("java", "javascript"),
+        ("c", "cpp"),
+    ],
+)
+def test_code_response_rejects_other_languages_after_alias_normalization(syntax: str, fence_lang: str) -> None:
+    recipe = CodeResponseRecipe(syntax=syntax)
+
+    with pytest.raises(ParserException):
+        recipe.parse(f"```{fence_lang}\nsome code\n```\n")

@@ -22,6 +22,39 @@ from data_designer.engine.models.recipes.base import (
 )
 from data_designer.engine.processing.gsonschema.validators import JSONSchemaValidationError, validate
 
+# Common fence labels that name a supported language by another name. SQL dialect labels map to
+# "sql" because code columns request the base language and leave the dialect to the validator.
+_CODE_FENCE_LANG_ALIASES: dict[str, str] = {
+    "py": "python",
+    "python3": "python",
+    "sh": "bash",
+    "shell": "bash",
+    "zsh": "bash",
+    "js": "javascript",
+    "ts": "typescript",
+    "c++": "cpp",
+    "cxx": "cpp",
+    "cs": "csharp",
+    "c#": "csharp",
+    "golang": "go",
+    "rs": "rust",
+    "rb": "ruby",
+    "kt": "kotlin",
+    "sqlite": "sql",
+    "tsql": "sql",
+    "t-sql": "sql",
+    "bigquery": "sql",
+    "mysql": "sql",
+    "postgres": "sql",
+    "postgresql": "sql",
+}
+
+
+def _normalize_code_lang(code_lang: str) -> str:
+    """Map a code fence label to the language name used by `CodeLang`."""
+    normalized = code_lang.strip().lower()
+    return _CODE_FENCE_LANG_ALIASES.get(normalized, normalized)
+
 
 class TextResponseRecipe(ResponseRecipe[str]):
     """Default text-parser.
@@ -283,7 +316,7 @@ class CodeResponseRecipe(ResponseRecipe[str]):
                 ) from None
 
             # Only report this as a parser error if there was a mismatch.
-            if code_block.code_lang and code_block.code_lang != self.syntax:
+            if code_block.code_lang and _normalize_code_lang(code_block.code_lang) != _normalize_code_lang(self.syntax):
                 raise ParserException(
                     f"Responded with code not matching the requested syntax ({self.syntax}).",
                     source=response,
